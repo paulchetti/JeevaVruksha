@@ -22,7 +22,16 @@ async function proxy(
   const token = secret ? await getToken({ req: request, secret }) : null;
   const apiAccessToken =
     typeof token?.apiAccessToken === "string" ? token.apiAccessToken : null;
-  if (process.env.NODE_ENV === "production" && !apiAccessToken) {
+  const localAccessToken =
+    typeof token?.localAccessToken === "string"
+      ? token.localAccessToken
+      : request.headers.get("x-local-session");
+  const demoTenantId = process.env.NEXT_PUBLIC_DEMO_TENANT_ID;
+  if (
+    process.env.NODE_ENV === "production" &&
+    !apiAccessToken &&
+    !demoTenantId
+  ) {
     return Response.json(
       { detail: "Institutional sign-in is required." },
       { status: 401 },
@@ -39,10 +48,9 @@ async function proxy(
   const headers = new Headers();
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("Content-Type", contentType);
-  const tenantId =
-    request.headers.get("x-tenant-id") ??
-    process.env.NEXT_PUBLIC_DEMO_TENANT_ID;
+  const tenantId = request.headers.get("x-tenant-id") ?? demoTenantId;
   if (tenantId) headers.set("X-Tenant-ID", tenantId);
+  if (localAccessToken) headers.set("X-Local-Session", localAccessToken);
   if (apiAccessToken) headers.set("Authorization", `Bearer ${apiAccessToken}`);
 
   const body =
@@ -76,3 +84,5 @@ async function proxy(
 
 export const GET = proxy;
 export const POST = proxy;
+export const PATCH = proxy;
+export const DELETE = proxy;

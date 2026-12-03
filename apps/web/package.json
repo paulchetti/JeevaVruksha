@@ -1,5 +1,5 @@
 {
-  "name": "jeeva-vruksha-web",
+  "name": "daignosim-web",
   "private": true,
   "scripts": {
     "dev": "next dev",

@@ -2,7 +2,7 @@ import "./styles.css";
 import { AuthProvider } from "../components/auth-provider";
 
 export const metadata = {
-  title: "Jeeva Vruksha",
+  title: "DaignoSim",
   description: "Clinical simulation for MBBS emergency training",
 };
 

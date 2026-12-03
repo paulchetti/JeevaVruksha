@@ -155,7 +155,23 @@ def resolve_membership(
 def get_auth_context(
     x_tenant_id: str | None = Header(default=None),
     authorization: str | None = Header(default=None),
+    x_local_session: str | None = Header(default=None),
 ) -> AuthContext:
+    # Direct unit-test calls receive FastAPI's Header descriptor as the default.
+    if isinstance(x_local_session, str) and x_local_session:
+        secret = os.getenv("LOCAL_AUTH_SECRET")
+        if not secret or len(secret) < 32:
+            raise HTTPException(
+                status_code=503,
+                detail="Local college sign-in requires a 32-character secret.",
+            )
+        try:
+            claims = jwt.decode(x_local_session, secret, algorithms=["HS256"], options={"require": ["exp", "tenant_id", "user_id", "role"]})
+        except jwt.PyJWTError as error:
+            raise _unauthorized("Your college session has expired. Please sign in again.") from error
+        if claims.get("kind") != "local":
+            raise _unauthorized()
+        return AuthContext(tenant_id=str(claims["tenant_id"]), user_id=str(claims["user_id"]), role=str(claims["role"]))
     app_env = os.getenv("APP_ENV", "production").lower()
     auth_mode = os.getenv(
         "AUTH_MODE", "demo" if app_env in {"development", "test"} else "oidc"

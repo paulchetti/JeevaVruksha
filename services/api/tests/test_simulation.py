@@ -1,11 +1,13 @@
 import unittest
 
-from app.simulation import Action, CaseSession, cardiac_arrest_case
+from app.simulation import Action, CaseSession, cardiac_arrest_case, ethan_case
 
 
 class CaseSessionTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.session = CaseSession.new(cardiac_arrest_case(), tenant_id="test-college")
+        self.session = CaseSession.new(
+            cardiac_arrest_case(), tenant_id="test-college", user_id="test-user"
+        )
 
     def test_action_prerequisite_is_enforced_without_recording_action(self) -> None:
         state = self.session.apply(Action(action_id="defibrillate"))
@@ -48,6 +50,37 @@ class CaseSessionTests(unittest.TestCase):
         self.assertEqual(state["message"], "Action is unavailable in this case.")
         self.assertEqual(self.session.completed_actions, [])
         self.assertEqual(self.session.score, 0)
+
+    def test_repeated_idempotency_key_returns_original_response(self) -> None:
+        first = self.session.apply(
+            Action(action_id="start-cpr"), idempotency_key="action-1"
+        )
+        repeated = self.session.apply(
+            Action(action_id="call-code"), idempotency_key="action-1"
+        )
+
+        self.assertEqual(repeated, first)
+        self.assertEqual(self.session.completed_actions, ["start-cpr"])
+
+    def test_patient_conversation_returns_scripted_response(self) -> None:
+        session = CaseSession.new(
+            ethan_case(), tenant_id="test-college", user_id="test-user"
+        )
+        state = session.respond("Do you have any allergies?")
+
+        self.assertEqual(len(state["conversation"]), 3)
+        self.assertIn("allergies", state["conversation"][-1]["text"].lower())
+
+    def test_patient_conversation_answers_multiple_symptoms_in_one_question(self) -> None:
+        session = CaseSession.new(
+            ethan_case(), tenant_id="test-college", user_id="test-user"
+        )
+        state = session.respond("Do you have a cough, chest pain, or wheezing?")
+
+        reply = state["conversation"][-1]["text"].lower()
+        self.assertIn("pressure", reply)
+        self.assertIn("wheezing", reply)
+        self.assertIn("cough", reply)
 
 
 if __name__ == "__main__":

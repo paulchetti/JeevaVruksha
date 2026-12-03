@@ -1,0 +1,97 @@
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 18px 56px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #1d5d8f;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.header h1 { margin: 6px 0; }
+.header p { color: #526a7c; margin: 0; }
+
+.back {
+  color: #1d5d8f;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.notice, .error {
+  margin-top: 20px;
+  padding: 12px 14px;
+  border-radius: 8px;
+}
+.notice { background: #eef6fb; color: #174d70; }
+.error { background: #fff0f0; border: 1px solid #bb3636; color: #842020; }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  margin-top: 22px;
+}
+
+.panel {
+  border: 1px solid #cad7e2;
+  border-radius: 12px;
+  background: #fff;
+  padding: 20px;
+}
+
+.panel h2 { margin-top: 0; }
+.panel h3 { margin: 24px 0 10px; font-size: 1rem; }
+
+.form { display: grid; gap: 12px; }
+.field { display: grid; gap: 5px; font-weight: 700; font-size: 0.9rem; }
+.field input, .field select, .field textarea {
+  width: 100%;
+  border: 1px solid #9bb7ca;
+  border-radius: 7px;
+  padding: 10px;
+  color: #102a43;
+  font: inherit;
+  font-weight: 400;
+}
+.field textarea { min-height: 182px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.8rem; }
+
+.button, .secondary {
+  min-height: 42px;
+  border-radius: 7px;
+  padding: 9px 12px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.button { border: 1px solid #1d5d8f; background: #1d5d8f; color: #fff; }
+.secondary { border: 1px solid #1d5d8f; background: #fff; color: #1d5d8f; }
+.button:disabled, .secondary:disabled { cursor: wait; opacity: 0.6; }
+
+.records { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.record { border-top: 1px solid #dbe5ec; padding: 13px 0; }
+.record:first-child { border-top: 0; }
+.recordHeader { display: flex; justify-content: space-between; gap: 10px; }
+.recordHeader strong { display: block; }
+.recordHeader span, .metadata { color: #526a7c; font-size: 0.84rem; }
+.metadata { margin: 5px 0 10px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions button { min-height: 36px; }
+.empty { color: #526a7c; }
+
+@media (max-width: 760px) {
+  .header, .layout { display: block; }
+  .back { display: inline-block; margin-top: 14px; }
+  .layout { margin-top: 18px; }
+  .panel + .panel { margin-top: 18px; }
+}

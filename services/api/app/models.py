@@ -92,6 +92,52 @@ class Membership(Base):
     )
 
 
+class CollegeProfile(Base):
+    """Institution-owned learner or staff details; never use DOB as a secret."""
+
+    __tablename__ = "college_profiles"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "roll_number", name="uq_college_profiles_roll"),
+        ForeignKeyConstraint(
+            ["tenant_id", "user_id"],
+            ["memberships.tenant_id", "memberships.user_id"],
+            ondelete="CASCADE",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=new_id)
+    tenant_id: Mapped[str] = mapped_column(Uuid(as_uuid=False), nullable=False)
+    user_id: Mapped[str] = mapped_column(Uuid(as_uuid=False), nullable=False)
+    roll_number: Mapped[str] = mapped_column(String(80), nullable=False)
+    date_of_birth: Mapped[date | None] = mapped_column(Date)
+    phone_number: Mapped[str | None] = mapped_column(String(30))
+    class_name: Mapped[str | None] = mapped_column(String(120))
+    city: Mapped[str | None] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class CollegeCredential(Base):
+    """Password hashes for institution-issued accounts, separate from OIDC identity."""
+
+    __tablename__ = "college_credentials"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "username", name="uq_college_credentials_username"),
+        ForeignKeyConstraint(
+            ["tenant_id", "user_id"],
+            ["memberships.tenant_id", "memberships.user_id"],
+            ondelete="CASCADE",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=new_id)
+    tenant_id: Mapped[str] = mapped_column(Uuid(as_uuid=False), nullable=False)
+    user_id: Mapped[str] = mapped_column(Uuid(as_uuid=False), nullable=False)
+    username: Mapped[str] = mapped_column(String(80), nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(256), nullable=False)
+    must_change_password: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
 class Subscription(Base):
     __tablename__ = "subscriptions"
     __table_args__ = (
