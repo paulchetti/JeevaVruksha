@@ -35,7 +35,14 @@ export default function StudentDashboard() {
       );
   }, [router, status]);
   const firstName = profile.name.split(" ")[0] || "Student";
-  if (status !== "authenticated") return null;
+  if (status === "loading") {
+    return <main className={styles.loading}>Loading your learning space…</main>;
+  }
+  if (status === "unauthenticated") {
+    return (
+      <main className={styles.loading}>Taking you to secure sign-in…</main>
+    );
+  }
 
   return (
     <PortalShell
@@ -63,18 +70,18 @@ export default function StudentDashboard() {
         </div>
         <section id="work" className={styles.split}>
           <article className={styles.feature}>
-            <p className={styles.eyebrow}>NEXT ASSIGNED CASE</p>
-            <h2>Acute respiratory deterioration</h2>
+            <p className={styles.eyebrow}>GUIDED PRACTICE</p>
+            <h2>Start a patient case</h2>
             <p>
-              Recognise early warning signs, prioritise the ABCDE assessment and
-              make a safe escalation.
+              Read the patient story, capture your findings, request only the
+              investigations you need, then record your clinical impression.
             </p>
             <div className={styles.tags}>
-              <span>General medicine</span>
-              <span>18 min</span>
-              <span>Intermediate</span>
+              <span>Step by step</span>
+              <span>Work at your own pace</span>
+              <span>Education only</span>
             </div>
-            <Link href="/">Begin simulation</Link>
+            <Link href="/student/simulations">Begin simulation</Link>
           </article>
           <aside className={styles.plan}>
             <p className={styles.eyebrow}>THIS WEEK</p>

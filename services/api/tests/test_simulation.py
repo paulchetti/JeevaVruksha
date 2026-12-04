@@ -71,16 +71,15 @@ class CaseSessionTests(unittest.TestCase):
         self.assertEqual(len(state["conversation"]), 3)
         self.assertIn("allergies", state["conversation"][-1]["text"].lower())
 
-    def test_patient_conversation_answers_multiple_symptoms_in_one_question(self) -> None:
+    def test_patient_conversation_answers_multiple_relevant_questions(self) -> None:
         session = CaseSession.new(
             ethan_case(), tenant_id="test-college", user_id="test-user"
         )
-        state = session.respond("Do you have a cough, chest pain, or wheezing?")
+        state = session.respond("Could you describe your diet and exercise?")
 
         reply = state["conversation"][-1]["text"].lower()
-        self.assertIn("pressure", reply)
-        self.assertIn("wheezing", reply)
-        self.assertIn("cough", reply)
+        self.assertIn("takeaway", reply)
+        self.assertIn("badminton", reply)
 
 
 if __name__ == "__main__":

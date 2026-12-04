@@ -115,6 +115,23 @@ def readiness() -> dict[str, str]:
 
 @app.get("/v1/cases")
 def list_cases(context: AuthContext = Depends(get_auth_context)) -> list[dict]:
+    def demo_case_summaries() -> list[dict]:
+        return [
+            {
+                "id": case.id,
+                "title": case.title,
+                "specialty": case.specialty,
+                "duration_minutes": case.duration_minutes,
+                "patient_name": case.patient.get("name"),
+                "patient_age": case.patient.get("age"),
+                "patient_sex": case.patient.get("sex"),
+                "chief_complaint": case.patient.get("chief_complaint"),
+                "difficulty": case.difficulty,
+                "setting": case.setting,
+            }
+            for case in demo_cases()
+        ]
+
     database_url = os.getenv("DATABASE_URL")
     if database_url:
         with Session(_engine(database_url)) as database:
@@ -125,7 +142,7 @@ def list_cases(context: AuthContext = Depends(get_auth_context)) -> list[dict]:
                     ClinicalCase.review_status == "approved",
                 )
             )
-            return [
+            published_cases = [
                 {
                     "id": str(case.id),
                     "title": case.title,
@@ -134,21 +151,11 @@ def list_cases(context: AuthContext = Depends(get_auth_context)) -> list[dict]:
                 }
                 for case in cases
             ]
-    return [
-        {
-            "id": case.id,
-            "title": case.title,
-            "specialty": case.specialty,
-            "duration_minutes": case.duration_minutes,
-            "patient_name": case.patient.get("name"),
-            "patient_age": case.patient.get("age"),
-            "patient_sex": case.patient.get("sex"),
-            "chief_complaint": case.patient.get("chief_complaint"),
-            "difficulty": case.difficulty,
-            "setting": case.setting,
-        }
-        for case in demo_cases()
-    ]
+            if published_cases:
+                return published_cases
+    if os.getenv("APP_ENV", "production").lower() != "production":
+        return demo_case_summaries()
+    return []
 
 
 @app.post("/v1/cases/{case_id}/attempts")
@@ -160,7 +167,7 @@ def start_attempt(
     ] = None,
 ) -> dict:
     database_url = os.getenv("DATABASE_URL")
-    if database_url:
+    if database_url and demo_case(case_id) is None:
         key = idempotency_key or str(uuid4())
         with Session(_engine(database_url)) as database:
             existing = database.scalar(
@@ -211,7 +218,7 @@ def record_action(
     context: AuthContext = Depends(get_auth_context),
 ) -> dict:
     database_url = os.getenv("DATABASE_URL")
-    if database_url:
+    if database_url and attempt_id not in sessions:
         key = payload.idempotency_key or str(uuid4())
         with Session(_engine(database_url)) as database:
             attempt = find_attempt(
@@ -251,7 +258,7 @@ def message_patient(
     context: AuthContext = Depends(get_auth_context),
 ) -> dict:
     database_url = os.getenv("DATABASE_URL")
-    if database_url:
+    if database_url and attempt_id not in sessions:
         message = payload.message.strip()
         if not message:
             raise HTTPException(status_code=422, detail="Enter a question for the patient.")
@@ -281,7 +288,7 @@ def order_test(
     context: AuthContext = Depends(get_auth_context),
 ) -> dict:
     database_url = os.getenv("DATABASE_URL")
-    if database_url:
+    if database_url and attempt_id not in sessions:
         with Session(_engine(database_url)) as database:
             attempt = find_attempt(database, attempt_id=attempt_id, tenant_id=context.tenant_id, user_id=context.user_id)
             case = published_case(database, context.tenant_id, str(attempt.case_id))
@@ -299,7 +306,7 @@ def submit_assessment(
     context: AuthContext = Depends(get_auth_context),
 ) -> dict:
     database_url = os.getenv("DATABASE_URL")
-    if database_url:
+    if database_url and attempt_id not in sessions:
         if not payload.diagnosis.strip():
             raise HTTPException(status_code=422, detail="Enter a working diagnosis before submitting.")
         with Session(_engine(database_url)) as database:
@@ -320,7 +327,7 @@ def complete_attempt(
     context: AuthContext = Depends(get_auth_context),
 ) -> dict:
     database_url = os.getenv("DATABASE_URL")
-    if database_url:
+    if database_url and attempt_id not in sessions:
         with Session(_engine(database_url)) as database:
             attempt = find_attempt(
                 database,
